@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+	<Name value="WanderingHordeSandbox"/>
+	<DisplayName value="Wandering Horde Sandbox"/>
+	<Description value="Adds sandbox options for wandering hordes: turn them off, and adjust their size, strength and frequency. The options appear under World right before Blood Moon Frequency."/>
+	<Author value="Eltern vs Zombies"/>
+	<Version value="1.0.0"/>
+	<Website value="https://www.youtube.com/@ElternVSZombies"/>
+	<SkipWithAntiCheat value="true"/>
+</xml>

@@ -1,0 +1,30 @@
+# --- Build-Artefakte ---
+*.dll
+*.pdb
+*.mdb
+*.exe
+bin/
+obj/
+
+# Kompilierte Mod-Ausgabe (jederzeit aus dem Quellcode neu baubar)
+dist/
+
+# Release-Archive: gehoeren als GitHub-Release-Asset, nicht ins Repo
+releases/
+archives/
+*.zip
+
+# Nexus-/Marketing-Grafiken und Veroeffentlichungsvorbereitung
+media/
+_publish/
+
+# Betriebssystem / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vs/
+.idea/
+
+# Python (Nexus-Media-Werkzeug)
+__pycache__/
+*.pyc
