@@ -2,6 +2,7 @@
 """Build the Wandering Horde Sandbox Nexus media set with Pillow and DejaVu fonts.
 
 Run: python3 tools/build_nexus_media.py
+Header only: NEXUS_HEADER_ONLY=1 python3 tools/build_nexus_media.py
 Adapted from FarmSense/tools/build_nexus_media.py (same EVZ palette, typography,
 orange frames and soft card shadows). Source screenshots are only cropped and
 scaled, never retouched.
@@ -186,15 +187,54 @@ def build_thumbnail(menu: Image.Image, horde: Image.Image):
     save(canvas, FILES[0])
 
 
-def build_header(horde: Image.Image):
-    canvas = background(horde, (1300, 372))
-    draw = ImageDraw.Draw(canvas, "RGBA")
-    draw.rectangle((0, 0, 445, 371), fill=DARK)
-    draw.rectangle((439, 28, 442, 343), fill=ORANGE)
+def left_brand(canvas: Image.Image):
+    """Keep the entire lockup above the Nexus title and buttons at y=250."""
+    scale = 3
+    block = Image.new("RGBA", (442 * scale, 176 * scale))
+    draw = ImageDraw.Draw(block)
 
-    crop = cover(horde.crop((330, 60, 1330, 700)), (806, 318))
-    paste_card(canvas, crop, (470, 20), (806, 300), border=3, shadow=20)
-    edge_rules(draw, *canvas.size)
+    def line(label, x, y, width, height, colour=WHITE):
+        # Fit the visible ink, so the two title lines share a precise left edge.
+        face = font(2 * height * scale, True)
+        mask = face.getmask(label, mode="L")
+        ink = Image.frombytes("L", mask.size, bytes(mask))
+        ink = ink.crop(ink.getbbox()).resize((width * scale, height * scale), Image.Resampling.LANCZOS)
+        block.paste(colour, (x * scale, y * scale), ink)
+
+    draw.rectangle((32 * scale, 14 * scale, 39 * scale, 172 * scale), fill=ORANGE)
+    line("WANDERING", 60, 14, 250, 35)
+    for x in (318, 336, 354):
+        draw.polygon([((x + dx) * scale, (14 + dy) * scale)
+                      for dx, dy in [(12, 0), (24, 0), (12, 35), (0, 35)]], fill=ORANGE)
+    line("HORDE SANDBOX", 60, 57, 330, 35)
+    line("FOUR SANDBOX OPTIONS", 60, 106, 290, 17, ORANGE)
+
+    draw.rounded_rectangle((60 * scale, 136 * scale, 416 * scale, 170 * scale),
+                           radius=11 * scale, fill=DARK, outline=ORANGE, width=5)
+    option_font = font(14 * scale, True)
+    for x, label in [(100, "ON/OFF"), (166, "SIZE"), (243, "STRENGTH"), (353, "FREQUENCY")]:
+        draw.text((x * scale, 158 * scale), label, font=option_font, fill=WHITE, anchor="ms")
+    for x in (139, 193, 295):
+        draw.ellipse(((x - 2) * scale, 153 * scale, (x + 2) * scale, 157 * scale), fill=ORANGE)
+    canvas.alpha_composite(block.resize((442, 176), Image.Resampling.LANCZOS))
+
+
+def build_header(horde: Image.Image):
+    size = (1300, 372)
+    # A soft pool of warm light behind the card fades to charcoal on the left.
+    glow = Image.radial_gradient("L").resize((1400, 740)).crop((0, 285, 1300, 657))
+    canvas = Image.composite(Image.new("RGBA", size, (8, 11, 12)),
+                             Image.new("RGBA", size, (43, 42, 38)), glow)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rectangle((0, 0, 1299, 4), fill=ORANGE)
+    # Fade the lower rule in beyond the Nexus overlay.
+    bottom = Image.linear_gradient("L").rotate(90).resize((300, 5))
+    canvas.paste(ORANGE, (442, 367), bottom)
+    draw.rectangle((742, 367, 1299, 371), fill=ORANGE)
+    left_brand(canvas)
+    # Keep the front rank and the axe in frame, clear of the quest text.
+    crop = cover(horde.crop((48, 82, 1298, 574)), (812, 306))
+    paste_card(canvas, crop, (455, 33), crop.size, border=3, shadow=28)
     save(canvas, FILES[1])
 
 
@@ -268,14 +308,17 @@ def build_contact_sheet():
 
 
 def main():
-    menu = on_dark(Image.open(SOURCES / "sandbox-menue-ausschnitt.png"))
     horde = Image.open(SOURCES / "horde.png").convert("RGB")
     OUT.mkdir(parents=True, exist_ok=True)
-    build_thumbnail(menu, horde)
     build_header(horde)
-    build_gallery(menu, horde)
-    build_contact_sheet()
-    for name in FILES + [f"{SLUG}-nexus-media-preview.jpg"]:
+    names = [FILES[1]]
+    if os.environ.get("NEXUS_HEADER_ONLY") != "1":
+        menu = on_dark(Image.open(SOURCES / "sandbox-menue-ausschnitt.png"))
+        build_thumbnail(menu, horde)
+        build_gallery(menu, horde)
+        build_contact_sheet()
+        names = FILES + [f"{SLUG}-nexus-media-preview.jpg"]
+    for name in names:
         path = OUT / name
         with Image.open(path) as image:
             print(f"{name}: {image.width}x{image.height}, {path.stat().st_size:,} bytes")
